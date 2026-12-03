@@ -21,8 +21,8 @@ PUBLIC_KEY = os.environ.get("YADISK_PUBLIC_KEY", "https://disk.yandex.ru/d/g3_4R
 GROUP = os.environ.get("GROUP", "1ИСИП-25-9")
 OUT = os.environ.get("OUT", "docs/schedule.json")
 TZ = timezone(timedelta(hours=7))  # Кемерово
-FILE_RE = re.compile(r"^studentam_(\d{4}-\d{2}-\d{2})\.xlsx$")
-GROUP_RE = re.compile(r"^\d[А-ЯЁ]+(?:\s?[А-ЯЁ]+)*-\d{2}-\d+$")
+FILE_RE = re.compile(r"^studentam[_ -]*(\d{4}-\d{2}-\d{2}).*\.xlsx$", re.I)
+GROUP_RE = re.compile(r"^\d?[А-ЯЁ]+(?:\s?[А-ЯЁ]+)*-\d{2}-\d+$")
 BLOCK_COLS = (2, 8, 14, 20)  # B, H, N, T: начало каждого блока группы
 
 LATIN_TO_CYR = str.maketrans("ABCEHKMOPTXY", "АВСЕНКМОРТХУ")
@@ -65,9 +65,16 @@ def parse_workbook(source, fallback_date=None, group=GROUP):
     for r in range(1, ws.max_row + 1):
         for c in BLOCK_COLS:
             v = ws.cell(r, c).value
-            if v and norm(v) == target and ws.cell(r, 1).value is None:
+            # допускаем хвост в ячейке, например «1ИСИП-25-9 (заочное)»
+            if v and norm(v).startswith(target) and ws.cell(r, 1).value is None:
                 header = (r, c)
     if header is None:
+        # подсказка для лога: похожие названия, которые есть в файле
+        core = target.lstrip("0123456789")
+        seen = sorted({clean(ws.cell(r, c).value) for r in range(1, ws.max_row + 1)
+                       for c in BLOCK_COLS
+                       if ws.cell(r, c).value and core in norm(ws.cell(r, c).value)})
+        print(f"  группа {group} не найдена; похожие заголовки: {seen}")
         return date, ws.title, None  # группы в этот день нет в файле
 
     r0, base = header
@@ -100,7 +107,8 @@ def parse_workbook(source, fallback_date=None, group=GROUP):
 def list_remote():
     resp = requests.get(
         "https://cloud-api.yandex.net/v1/disk/public/resources",
-        params={"public_key": PUBLIC_KEY, "limit": 200},
+        # сортировка от новых к старым: иначе при >200 файлов свежие не попадут в список
+        params={"public_key": PUBLIC_KEY, "limit": 200, "sort": "-name"},
         timeout=30,
     )
     resp.raise_for_status()
@@ -110,6 +118,10 @@ def list_remote():
         m = FILE_RE.match(it.get("name", ""))
         if m and it.get("file"):
             found[m.group(1)] = it["file"]
+    names = [it.get("name", "") for it in items]
+    print(f"на диске получено элементов: {len(items)}; подходящих файлов: {len(found)}")
+    print("первые имена в списке:", names[:5])
+    print("самые новые даты:", sorted(found)[-3:])
     return found
 
 
@@ -144,6 +156,7 @@ def main():
             continue
         if date is None:
             continue
+        print(f"  {date}: группа {'найдена' if lessons is not None else 'НЕ найдена'}, пар: {len(lessons or [])}")
         days[date] = {"weekday": weekday, "lessons": lessons if lessons is not None else [],
                       "group_found": lessons is not None}
 
