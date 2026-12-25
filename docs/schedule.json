@@ -1,27 +1,7 @@
 {
  "group": "1ИСИП-25-9",
- "updated": "2026-12-24T11:31+07:00",
+ "updated": "2026-12-25T09:01+07:00",
  "days": {
-  "2026-12-24": {
-   "weekday": "Четверг",
-   "lessons": [
-    {
-     "pair": 2,
-     "subject": "История",
-     "room": "310",
-     "teacher": "Крылова А. В.",
-     "subgroup": 0
-    },
-    {
-     "pair": 3,
-     "subject": "Элементы высшей математики",
-     "room": "315",
-     "teacher": "Качесов Н. Е.",
-     "subgroup": 0
-    }
-   ],
-   "group_found": true
-  },
   "2026-12-25": {
    "weekday": "Пятница",
    "lessons": [
@@ -48,6 +28,24 @@
     }
    ],
    "group_found": true
+  },
+  "2026-12-26": {
+   "weekday": "Суббота",
+   "lessons": [
+    {
+     "pair": 1,
+     "subject": "Элементы высшей математики",
+     "room": "315",
+     "teacher": "Качесов Н. Е.",
+     "subgroup": 0
+    }
+   ],
+   "group_found": true
+  },
+  "2026-12-28": {
+   "weekday": "Понедельник",
+   "lessons": [],
+   "group_found": false
   }
  }
 }
